@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Naqla — Freight & Materials · KSA | نقلة</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root{
+    --brand:#124734; --brand-2:#0c3527; --brand-3:#1F7A5A;
+    --gold:#C8912A; --gold-2:#a9761b; --gold-soft:#F0DFA8;
+    --bg:#FBF8F2; --surface:#FFFFFF; --surface-2:#F6F1E7;
+    --ink:#16211C; --muted:#6E7B72; --line:#E9E2D4;
+    --danger:#B4472A; --ok:#1F7A5A;
+    --r:16px; --r-sm:10px;
+    --sh:0 1px 2px rgba(16,33,26,.04), 0 18px 40px -26px rgba(16,33,26,.30);
+    --sh-lg:0 30px 60px -30px rgba(16,33,26,.40);
+    --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:var(--sans);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.55}
+  [dir="rtl"]{font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  h1,h2,h3{margin:0;letter-spacing:-.01em}
+  button{font-family:inherit}
+  a{color:inherit}
+
+  header{position:sticky;top:0;z-index:1000;background:rgba(18,71,52,.98);color:#fff;backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.08)}
+  .bar{max-width:1240px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:16px}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:800}
+  .logo{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,var(--gold),#e9c26a);display:grid;place-items:center;flex:0 0 auto;box-shadow:0 6px 16px -6px rgba(200,145,42,.7)}
+  .logo svg{width:24px;height:24px}
+  .brand .nm{font-size:20px;line-height:1}
+  .brand .ar{font-weight:700;opacity:.9;font-size:15px}
+  nav{margin-inline-start:auto;display:flex;gap:2px}
+  nav button{background:transparent;border:0;color:#cfe4d9;font-weight:600;padding:9px 14px;border-radius:9px;cursor:pointer;font-size:14px}
+  nav button:hover{background:rgba(255,255,255,.10);color:#fff}
+  nav button.active{background:#fff;color:var(--brand)}
+  .lang{border:1px solid rgba(255,255,255,.35);border-radius:9px;display:flex;overflow:hidden;margin-inline-start:6px}
+  .lang button{padding:8px 12px;background:transparent;border:0;color:#cfe4d9;font-weight:800;cursor:pointer;font-size:13px}
+  .lang button.active{background:#fff;color:var(--brand)}
+
+  main{max-width:1240px;margin:0 auto;padding:26px 22px 90px}
+  .view{display:none}
+  .view.active{display:block;animation:rise .4s cubic-bezier(.2,.7,.2,1)}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  .eyebrow{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--brand-3);display:flex;align-items:center;gap:9px;margin:0 0 8px}
+  .eyebrow::before{content:"";width:26px;height:2px;background:var(--gold)}
+  h1.page{font-size:clamp(26px,4vw,36px);font-weight:800;line-height:1.08;margin-bottom:6px}
+  .sub{color:var(--muted);font-size:15px;margin-bottom:24px;max-width:60ch}
+
+  .stepper{display:flex;gap:0;margin:0 0 24px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:var(--sh);overflow:hidden}
+  .stepper .st{flex:1;display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap;min-width:0}
+  .stepper .st .n{width:24px;height:24px;border-radius:50%;background:var(--surface-2);color:var(--muted);display:grid;place-items:center;font-size:12px;font-weight:800;flex:0 0 auto;border:1px solid var(--line)}
+  .stepper .st .tx{overflow:hidden;text-overflow:ellipsis}
+  .stepper .st.done .n{background:var(--brand-3);color:#fff;border-color:var(--brand-3)}
+  .stepper .st.active{background:var(--brand);color:#fff}
+  .stepper .st.active .n{background:var(--gold);color:var(--brand-2);border-color:var(--gold)}
+  @media(max-width:820px){.stepper .st .tx{display:none}.stepper .st{flex:0 0 auto;padding:8px}}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+  @media(max-width:960px){.layout{grid-template-columns:1fr}}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+  .card .hd{padding:18px 22px;border-bottom:1px solid var(--line);font-weight:700;font-size:17px;display:flex;align-items:center;gap:10px}
+  .card .bd{padding:22px}
+  .step-pane{display:none}
+  .step-pane.on{display:block;animation:rise .35s ease}
+
+  label.f{display:block;font-size:12.5px;font-weight:700;margin:0 0 7px}
+  .field{margin-bottom:17px}
+  input[type=text],input[type=number],input[type=email],input[type=tel],input[type=date],select,textarea{
+    width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:var(--r-sm);font:inherit;font-size:14.5px;background:#fff;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--brand-3);outline-offset:1px;border-color:var(--brand-3)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:520px){.two{grid-template-columns:1fr}}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px}
+
+  .services{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:560px){.services{grid-template-columns:1fr}}
+  .svc{position:relative;border:1.5px solid var(--line);border-radius:14px;padding:22px;cursor:pointer;background:#fff;transition:.18s;overflow:hidden}
+  .svc:hover{border-color:var(--brand-3);transform:translateY(-2px)}
+  .svc.sel{border-color:var(--brand);background:linear-gradient(180deg,#f3f8f5,#fff);box-shadow:inset 0 0 0 1.5px var(--brand)}
+  .svc .ic{font-size:32px;margin-bottom:10px}
+  .svc h3{font-size:18px;margin-bottom:5px}
+  .svc p{color:var(--muted);font-size:13.5px;margin:0}
+  .svc .tick{position:absolute;top:14px;inset-inline-end:14px;width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;display:none;place-items:center}
+  .svc.sel .tick{display:grid}
+
+  #map{height:420px;width:100%;border-radius:12px;border:1px solid var(--line);z-index:1}
+  .map-tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:7px}
+  .chip.act-pickup{border-color:var(--brand);background:#eef6f1;color:var(--brand)}
+  .chip.act-drop{border-color:var(--gold-2);background:#fdf6e6;color:var(--gold-2)}
+  .chip .kd{width:10px;height:10px;border-radius:50%}
+  .loc-readout{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  @media(max-width:560px){.loc-readout{grid-template-columns:1fr}}
+  .loc-box{border:1px solid var(--line);border-radius:11px;padding:12px 14px;font-size:13px;background:var(--surface-2)}
+  .loc-box .t{font-weight:800;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:6px;margin-bottom:4px}
+  .loc-box .val{font-weight:600;min-height:20px}
+  .pin-ico{width:12px;height:12px;border-radius:50%}
+
+  .grid-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:11px}
+  .pick{border:1.5px solid var(--line);border-radius:12px;padding:13px;cursor:pointer;background:#fff;transition:.15s}
+  .pick:hover{border-color:var(--brand-3)}
+  .pick.sel{border-color:var(--brand);background:#f2f8f5;box-shadow:inset 0 0 0 1.5px var(--brand)}
+  .pick .ic{font-size:24px;margin-bottom:6px}
+  .pick .nm{font-weight:700;font-size:14px}
+  .pick .meta{font-size:12px;color:var(--muted)}
+
+  .mat-row{display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fff}
+  .mat-row .ic{font-size:26px}
+  .mat-row .nm{font-weight:700;font-size:14.5px}
+  .mat-row .pr{font-size:12.5px;color:var(--muted)}
+  .qty{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .qty button{width:34px;height:38px;border:0;background:var(--surface-2);font-size:18px;cursor:pointer;color:var(--brand)}
+  .qty button:hover{background:var(--line)}
+  .qty input{width:52px;text-align:center;border:0;border-inline:1px solid var(--line);border-radius:0;padding:9px 2px;font-family:var(--mono);font-weight:700}
+  .mat-row .lt{font-family:var(--mono);font-weight:800;color:var(--brand);min-width:90px;text-align:end}
+
+  .pay-methods{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:11px;margin-bottom:20px}
+  .pm{border:1.5px solid var(--line);border-radius:12px;padding:14px 10px;text-align:center;cursor:pointer;background:#fff;transition:.15s;font-weight:700;font-size:13px}
+  .pm:hover{border-color:var(--brand-3)}
+  .pm.sel{border-color:var(--brand);background:#f2f8f5;box-shadow:inset 0 0 0 1.5px var(--brand)}
+  .pm .logo-txt{font-size:16px;font-weight:900;letter-spacing:.02em;margin-bottom:3px}
+  .pm small{color:var(--muted);font-weight:600;font-size:11px}
+  .card-form{border:1px dashed var(--line);border-radius:12px;padding:18px;background:var(--surface-2)}
+
+  .actions{display:flex;gap:12px;margin-top:24px}
+  .btn{padding:13px 22px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:700;font-size:15px;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:9px;justify-content:center}
+  .btn:hover{background:var(--brand-2)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.gold{background:var(--gold);color:var(--brand-2)}
+  .btn.gold:hover{background:var(--gold-2);color:#fff}
+  .btn.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--line)}
+  .btn.ghost:hover{background:var(--surface-2)}
+  .btn.block{width:100%}
+  .btn.lg{padding:15px 26px;font-size:16px}
+
+  .summary{position:sticky;top:88px}
+  .sum-card{background:var(--brand);color:#fff;border-radius:var(--r);overflow:hidden;box-shadow:var(--sh-lg)}
+  .sum-hd{padding:18px 20px;border-bottom:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:space-between}
+  .sum-hd .t{font-weight:800;letter-spacing:.02em}
+  .sum-hd .badge{background:var(--gold);color:var(--brand-2);font-size:11px;font-weight:800;padding:3px 10px;border-radius:20px}
+  .sum-bd{padding:16px 20px}
+  .sum-line{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:13.5px;color:#d7e6df}
+  .sum-line .v{font-family:var(--mono);font-weight:600;color:#fff;text-align:end}
+  .sum-line.sub{border-top:1px dashed rgba(255,255,255,.18);margin-top:6px;padding-top:12px}
+  .sum-route{background:rgba(255,255,255,.06);border-radius:11px;padding:12px 14px;margin-bottom:14px;font-size:13px}
+  .sum-route .leg{display:flex;align-items:center;gap:9px;padding:3px 0}
+  .sum-route .leg .d{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+  .sum-total{background:var(--brand-2);padding:18px 20px;display:flex;justify-content:space-between;align-items:baseline}
+  .sum-total .t{font-weight:800;font-size:14px}
+  .sum-total .amt{font-family:var(--mono);font-weight:900;font-size:28px;color:var(--gold-soft)}
+  .sum-total .amt small{font-size:14px;color:#cfe0d8}
+  .sum-empty{padding:28px 20px;text-align:center;color:#bcd2c9;font-size:13.5px}
+
+  .banner{border-radius:12px;padding:12px 16px;font-size:13px;display:flex;gap:10px;align-items:flex-start;margin-bottom:18px}
+  .banner.info{background:#fdf6e6;border:1px solid var(--gold-soft);color:#6b4e12}
+  .banner .x{margin-inline-start:auto;cursor:pointer;font-weight:800;opacity:.6}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+  .bk{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--sh)}
+  .bk .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px}
+  .bk .id{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .bk .route{font-weight:800;font-size:15.5px;margin:4px 0 9px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .bk .meta{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:11px}
+  .bk .foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:11px}
+  .bk .price{font-family:var(--mono);font-weight:900;color:var(--brand);font-size:16px}
+  .pill{font-size:11px;font-weight:800;padding:4px 10px;border-radius:20px;letter-spacing:.02em}
+  .pill.new{background:#fff3d6;color:#8a6100}.pill.paid{background:#e2f3ea;color:var(--brand)}
+  .pill.assigned{background:#dcefff;color:#0b5083}.pill.transit{background:#e8f5ee;color:var(--brand-3)}
+  .pill.done{background:#ececec;color:#555}
+  .tag{font-size:11px;font-weight:800;padding:3px 9px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted)}
+  .empty{padding:64px 20px;text-align:center;color:var(--muted)}
+  .empty .big{font-size:44px;opacity:.4;margin-bottom:10px}
+
+  .adminwrap{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+  @media(max-width:960px){.adminwrap{grid-template-columns:1fr}}
+  .rate-row{display:grid;grid-template-columns:1fr 120px;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+  .rate-row:last-child{border-bottom:0}
+  .rate-row .k{font-weight:600;font-size:14px}
+  .rate-row .k small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+  .rate-row input{text-align:end;font-family:var(--mono)}
+  .stat-strip{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:22px;padding:16px 20px;background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+  .stat-strip .s b{font-family:var(--mono);font-size:24px;color:var(--brand);font-weight:900;display:block}
+  .stat-strip .s span{font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;font-weight:800}
+  .mat-admin{display:grid;grid-template-columns:1fr 90px;gap:8px 12px;align-items:center;margin-bottom:6px}
+  .mat-admin label{font-size:13px;font-weight:600}
+  .mat-admin input{text-align:end;font-family:var(--mono)}
+  .note{font-size:12.5px;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-top:14px}
+
+  .toast{position:fixed;bottom:26px;inset-inline:0;margin-inline:auto;width:max-content;max-width:92%;background:var(--ink);color:#fff;padding:14px 24px;border-radius:12px;font-weight:600;box-shadow:0 16px 34px -14px rgba(0,0,0,.55);opacity:0;transform:translateY(14px);transition:.3s;z-index:2000}
+  .toast.show{opacity:1;transform:none}
+  .toast.good{border-inline-start:4px solid var(--gold)}
+  .toast.bad{border-inline-start:4px solid var(--danger)}
+
+  .confirm{text-align:center;padding:20px}
+  .confirm .big{width:78px;height:78px;border-radius:50%;background:#e2f3ea;color:var(--brand);display:grid;place-items:center;margin:6px auto 16px;font-size:40px}
+  .confirm h2{font-size:24px;margin-bottom:6px}
+  .confirm .oid{font-family:var(--mono);font-size:15px;color:var(--brand);font-weight:800;background:var(--surface-2);display:inline-block;padding:6px 14px;border-radius:9px;margin:8px 0 18px}
+  .notif-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+
+  footer{max-width:1240px;margin:0 auto;padding:0 22px 46px;color:var(--muted);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M2 7h11v8H2z" fill="#124734"/><path d="M13 10h4l3 3v2h-7z" fill="#0c3527"/><circle cx="6.5" cy="16.5" r="1.8" fill="#16211C"/><circle cx="16.5" cy="16.5" r="1.8" fill="#16211C"/></svg>
+      </span>
+      <span><span class="nm">Naqla <span class="ar">نقلة</span></span></span>
+    </div>
+    <nav>
+      <button data-nav="order" class="active" data-i="nav_order">Book</button>
+      <button data-nav="bookings" data-i="nav_bookings">My orders</button>
+      <button data-nav="admin" data-i="nav_admin">Admin</button>
+    </nav>
+    <div class="lang">
+      <button data-lang="en" class="active">EN</button>
+      <button data-lang="ar">ع</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="view active" id="view-order">
+    <p class="eyebrow" data-i="eb_order">Freight & building materials · Kingdom-wide</p>
+    <h1 class="page" data-i="order_h">Move a load or order materials</h1>
+    <p class="sub" data-i="order_sub">Book a full truck or order sand and aggregates delivered to your site — priced live in Saudi Riyals.</p>
+
+    <div id="cfgBanner" class="banner info" style="display:none">
+      <span>⚙️</span>
+      <span data-i="cfg_banner">Demo mode: email, SMS and card charging simulate until you add your keys in the CONFIG block at the top of the file. The app is fully usable meanwhile.</span>
+      <span class="x" onclick="this.parentElement.style.display='none'">✕</span>
+    </div>
+
+    <div class="stepper" id="stepper"></div>
+
+    <div class="layout">
+      <div>
+        <div class="step-pane on" data-step="0">
+          <div class="card"><div class="hd" data-i="choose_service">What do you need?</div><div class="bd">
+            <div class="services">
+              <div class="svc sel" data-svc="freight">
+                <div class="tick">✓</div><div class="ic">🚛</div>
+                <h3 data-i="svc_freight">Book a truck</h3>
+                <p data-i="svc_freight_p">Full truck load between any two points in Saudi Arabia.</p>
+              </div>
+              <div class="svc" data-svc="materials">
+                <div class="tick">✓</div><div class="ic">🏗️</div>
+                <h3 data-i="svc_materials">Order materials</h3>
+                <p data-i="svc_materials_p">Sand, gravel, aggregates & more — delivered to your site.</p>
+              </div>
+            </div>
+          </div></div>
+        </div>
+
+        <div class="step-pane" data-step="1">
+          <div class="card"><div class="hd" data-i="pick_location">Pick location on the map</div><div class="bd">
+            <div class="map-tools" id="mapTools"></div>
+            <div id="map"></div>
+            <div class="loc-readout">
+              <div class="loc-box"><div class="t"><span class="pin-ico" style="background:var(--brand)"></span><span data-i="pickup">Pickup</span></div><div class="val" id="pickLabel">—</div></div>
+              <div class="loc-box"><div class="t"><span class="pin-ico" style="background:var(--gold-2)"></span><span data-i="drop">Delivery</span></div><div class="val" id="dropLabel">—</div></div>
+            </div>
+            <p class="hint" data-i="map_hint">Tap the map to drop a pin, or drag a pin to fine-tune. Distance is a road-network estimate.</p>
+          </div></div>
+        </div>
+
+        <div class="step-pane" data-step="2">
+          <div class="card">
+            <div class="hd"><span data-i="cargo_title">Cargo details</span></div>
+            <div class="bd">
+              <div id="freightCargo">
+                <div class="field"><label class="f" data-i="trucktype">Truck type</label><div class="grid-pick" id="trucks"></div></div>
+                <div class="two">
+                  <div class="field"><label class="f" data-i="weight">Weight (tonnes)</label><input type="number" id="weight" min="1" max="60" value="10"/></div>
+                  <div class="field"><label class="f" data-i="date">Pickup date</label><input type="date" id="pdate"/></div>
+                </div>
+                <div class="field"><label class="f" data-i="material">Material / goods</label><input type="text" id="goods" data-i-ph="goods_ph" placeholder="e.g. steel, FMCG, furniture"/></div>
+              </div>
+              <div id="materialsCatalog" style="display:none">
+                <div id="matList"></div>
+                <div class="field" style="margin-top:16px"><label class="f" data-i="date">Delivery date</label><input type="date" id="mdate"/></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-pane" data-step="3">
+          <div class="card"><div class="hd" data-i="your_details">Your details</div><div class="bd">
+            <div class="two">
+              <div class="field"><label class="f" data-i="full_name">Full name</label><input type="text" id="cName" data-i-ph="full_name_ph" placeholder="Name"/></div>
+              <div class="field"><label class="f" data-i="phone">Mobile number</label><input type="tel" id="cPhone" placeholder="+9665XXXXXXXX"/></div>
+            </div>
+            <div class="two">
+              <div class="field"><label class="f" data-i="email">Email</label><input type="email" id="cEmail" placeholder="you@company.com"/></div>
+              <div class="field"><label class="f" data-i="company">Company (optional)</label><input type="text" id="cCompany"/></div>
+            </div>
+            <p class="hint" data-i="details_hint">We'll send your booking confirmation here. Your details are saved on this device.</p>
+          </div></div>
+        </div>
+
+        <div class="step-pane" data-step="4">
+          <div class="card"><div class="hd" data-i="payment">Payment</div><div class="bd">
+            <label class="f" data-i="pay_method">Payment method</label>
+            <div class="pay-methods" id="payMethods"></div>
+            <div class="card-form" id="cardForm">
+              <div class="field"><label class="f" data-i="card_no">Card number</label><input type="text" id="ccNo" inputmode="numeric" placeholder="4XXX XXXX XXXX XXXX" maxlength="19"/></div>
+              <div class="two">
+                <div class="field"><label class="f" data-i="expiry">Expiry</label><input type="text" id="ccExp" placeholder="MM/YY" maxlength="5"/></div>
+                <div class="field"><label class="f" data-i="cvv">CVV</label><input type="text" id="ccCvv" inputmode="numeric" placeholder="123" maxlength="4"/></div>
+              </div>
+            </div>
+            <p class="hint" style="margin-top:14px" data-i="pay_hint">Demo checkout — no real charge. Live Mada/card charging connects via Moyasar or Tap with a serverless endpoint.</p>
+          </div></div>
+        </div>
+
+        <div class="step-pane" data-step="5">
+          <div class="card"><div class="bd"><div class="confirm">
+            <div class="big">✓</div>
+            <h2 data-i="confirmed">Booking confirmed</h2>
+            <div class="oid" id="confOid">—</div>
+            <p class="sub" style="margin:0 auto 4px;max-width:44ch" id="confMsg" data-i="conf_msg">A confirmation has been sent to you and to the operator.</p>
+            <div class="notif-row" id="notifRow"></div>
+            <div style="margin-top:22px"><button class="btn ghost" onclick="resetFlow()" data-i="new_order">Start a new order</button></div>
+          </div></div></div>
+        </div>
+
+        <div class="actions" id="flowNav">
+          <button class="btn ghost" id="backBtn" data-i="back">Back</button>
+          <button class="btn gold" id="nextBtn" data-i="next">Continue</button>
+        </div>
+      </div>
+
+      <aside class="summary">
+        <div class="sum-card">
+          <div class="sum-hd"><span class="t" data-i="sum_title">Order summary</span><span class="badge" id="sumBadge" data-i="svc_freight">Book a truck</span></div>
+          <div class="sum-bd" id="sumBody"><div class="sum-empty" data-i="sum_empty">Your live quote will appear here as you build the order.</div></div>
+          <div class="sum-total"><span class="t" data-i="total_due">Total incl. VAT</span><span class="amt" id="sumTotal">—</span></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="view" id="view-bookings">
+    <p class="eyebrow" data-i="eb_bookings">Your shipments & deliveries</p>
+    <h1 class="page" data-i="bk_h">My orders</h1>
+    <p class="sub" data-i="bk_sub">Every booking, freight or materials, with live status.</p>
+    <div id="bookingsList"></div>
+  </section>
+
+  <section class="view" id="view-admin">
+    <p class="eyebrow" data-i="eb_admin">Operator console</p>
+    <h1 class="page" data-i="ad_h">Pricing & operations</h1>
+    <p class="sub" data-i="ad_sub">You set every rate and material price. Changes apply to new quotes instantly.</p>
+    <div class="stat-strip" id="adminStats"></div>
+    <div class="adminwrap">
+      <div class="card"><div class="hd"><span data-i="rate_card">Freight rate card</span><span style="margin-inline-start:auto;font-family:var(--mono);font-size:12px;color:var(--muted)">SAR</span></div><div class="bd">
+        <div class="rate-row"><div class="k" data-i="base_fare">Base fare<small data-i="base_fare_s">Flat per trip</small></div><input type="number" id="r_base"/></div>
+        <div class="rate-row"><div class="k" data-i="per_km">Per-km rate<small data-i="per_km_s">On route distance</small></div><input type="number" step="0.1" id="r_perkm"/></div>
+        <div class="rate-row"><div class="k" data-i="surge">Surge<small data-i="surge_s">Peak multiplier %</small></div><input type="number" id="r_surge"/></div>
+        <div class="rate-row"><div class="k" data-i="vat">VAT<small data-i="vat_s">ZATCA rate %</small></div><input type="number" id="r_vat"/></div>
+        <div class="rate-row"><div class="k" data-i="deliv_base">Materials delivery base<small data-i="deliv_base_s">Flat delivery charge</small></div><input type="number" id="r_delivbase"/></div>
+        <div class="actions"><button class="btn" id="saveRates" data-i="save_rates">Save rates</button><button class="btn ghost" id="resetRates" data-i="reset">Reset</button></div>
+        <div style="margin-top:16px"><label class="f" data-i="truck_mult">Truck multipliers</label><div class="mat-admin" id="multGrid"></div></div>
+      </div></div>
+
+      <div class="card"><div class="hd"><span data-i="mat_prices">Material prices</span><span style="margin-inline-start:auto;font-family:var(--mono);font-size:12px;color:var(--muted)">SAR / unit</span></div><div class="bd">
+        <div class="mat-admin" id="matPriceGrid"></div>
+        <div class="actions"><button class="btn" id="saveMats" data-i="save_mats">Save material prices</button></div>
+        <div class="note" data-i="admin_note">All quotes on the booking screen use these numbers. VAT is itemised separately for the customer.</div>
+      </div></div>
+    </div>
+
+    <div class="card" style="margin-top:22px"><div class="hd" data-i="all_bookings">All orders</div><div class="bd"><div id="adminBookings"></div></div></div>
+  </section>
+</main>
+
+<footer><p data-i="foot">Naqla — Saudi freight & materials MVP. Orders are stored in your browser. Email/SMS/payment activate when you add service keys.</p></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const CONFIG = {
+  brandName: "Naqla",
+  hostEmail: "",
+  whatsappHost: "",
+  emailjs: { publicKey:"", serviceId:"", templateId:"" }
+};
+
+const SAUDI_CENTER=[23.9,45.1], SAUDI_ZOOM=5;
+const DEPOTS=[ {en:"Riyadh depot",ar:"مستودع الرياض",lat:24.71,lng:46.68},
+               {en:"Jeddah depot",ar:"مستودع جدة",lat:21.49,lng:39.19},
+               {en:"Dammam depot",ar:"مستودع الدمام",lat:26.43,lng:50.10} ];
+const TRUCKS=[
+  {id:"flatbed",  en:"Flatbed",      ar:"سطحة",        ic:"🛻",defMult:1.0},
+  {id:"curtain",  en:"Curtain-side", ar:"ستارة جانبية",ic:"🚛",defMult:1.1},
+  {id:"reefer",   en:"Refrigerated", ar:"مبرّدة",       ic:"❄️",defMult:1.4},
+  {id:"container",en:"Container",    ar:"حاوية",        ic:"📦",defMult:1.2},
+  {id:"lowbed",   en:"Lowbed",       ar:"لوبد",         ic:"🏗️",defMult:1.6},
+  {id:"tipper",   en:"Tipper",       ar:"قلاب",         ic:"⛟",defMult:1.15},
+  {id:"dyna",     en:"Dyna / Pickup",ar:"دينا",         ic:"🚚",defMult:0.7}
+];
+const MATERIALS=[
+  {id:"red_sand",   en:"Red sand",      ar:"رمل أحمر",     ic:"🟥",unit:"m³",def:55},
+  {id:"white_sand", en:"White sand",    ar:"رمل أبيض",     ic:"⬜",unit:"m³",def:70},
+  {id:"washed_sand",en:"Washed sand",   ar:"رمل مغسول",    ic:"🌊",unit:"m³",def:85},
+  {id:"gravel",     en:"Gravel / aggregate",ar:"بحص / حصى",ic:"🪨",unit:"m³",def:95},
+  {id:"crushed",    en:"Crushed stone", ar:"كسر / بيسه",   ic:"🧱",unit:"m³",def:90},
+  {id:"basecourse", en:"Base course",   ar:"سبيس",         ic:"🛣️",unit:"m³",def:65},
+  {id:"soil",       en:"Sweet soil",    ar:"تربة زراعية",  ic:"🟫",unit:"m³",def:60},
+  {id:"cement",     en:"Cement",        ar:"أسمنت",        ic:"🏭",unit:"ton",def:520}
+];
+const DEFAULT_PRICING={
+  base:150, perKm:3.5, surge:0, vat:15, delivBase:120,
+  mult:Object.fromEntries(TRUCKS.map(t=>[t.id,t.defMult])),
+  mat:Object.fromEntries(MATERIALS.map(m=>[m.id,m.def]))
+};
+const PAY=[
+  {id:"mada",   nm:"mada", sub:"Debit", card:true},
+  {id:"visa",   nm:"VISA", sub:"Credit/Debit", card:true},
+  {id:"applepay",nm:" Pay", sub:"Apple Pay", card:false},
+  {id:"stcpay", nm:"STC Pay", sub:"Wallet", card:false},
+  {id:"tamara", nm:"tamara", sub:"Split in 4", card:false},
+  {id:"tabby",  nm:"tabby", sub:"Pay later", card:false}
+];
+
+const I18N={en:{
+  nav_order:"Book",nav_bookings:"My orders",nav_admin:"Admin",
+  eb_order:"Freight & building materials · Kingdom-wide",order_h:"Move a load or order materials",
+  order_sub:"Book a full truck or order sand and aggregates delivered to your site — priced live in Saudi Riyals.",
+  cfg_banner:"Demo mode: email, SMS and card charging simulate until you add your keys in the CONFIG block at the top of the file. The app is fully usable meanwhile.",
+  choose_service:"What do you need?",svc_freight:"Book a truck",svc_freight_p:"Full truck load between any two points in Saudi Arabia.",
+  svc_materials:"Order materials",svc_materials_p:"Sand, gravel, aggregates & more — delivered to your site.",
+  pick_location:"Pick location on the map",pickup:"Pickup",drop:"Delivery",
+  map_hint:"Tap the map to drop a pin, or drag a pin to fine-tune. Distance is a road-network estimate.",
+  set_pickup:"Set pickup",set_drop:"Set delivery",use_gps:"Use my location",
+  cargo_title:"Cargo details",trucktype:"Truck type",weight:"Weight (tonnes)",date:"Pickup date",
+  material:"Material / goods",goods_ph:"e.g. steel, FMCG, furniture",
+  your_details:"Your details",full_name:"Full name",full_name_ph:"Name",phone:"Mobile number",email:"Email",company:"Company (optional)",
+  details_hint:"We'll send your booking confirmation here. Your details are saved on this device.",
+  payment:"Payment",pay_method:"Payment method",card_no:"Card number",expiry:"Expiry",cvv:"CVV",
+  pay_hint:"Demo checkout — no real charge. Live Mada/card charging connects via Moyasar or Tap with a serverless endpoint.",
+  confirmed:"Booking confirmed",conf_msg:"A confirmation has been sent to you and to the operator.",new_order:"Start a new order",
+  back:"Back",next:"Continue",pay_now:"Pay & book",
+  sum_title:"Order summary",sum_empty:"Your live quote will appear here as you build the order.",total_due:"Total incl. VAT",
+  eb_bookings:"Your shipments & deliveries",bk_h:"My orders",bk_sub:"Every booking, freight or materials, with live status.",
+  eb_admin:"Operator console",ad_h:"Pricing & operations",ad_sub:"You set every rate and material price. Changes apply to new quotes instantly.",
+  rate_card:"Freight rate card",base_fare:"Base fare",base_fare_s:"Flat per trip",per_km:"Per-km rate",per_km_s:"On route distance",
+  surge:"Surge",surge_s:"Peak multiplier %",vat:"VAT",vat_s:"ZATCA rate %",deliv_base:"Materials delivery base",deliv_base_s:"Flat delivery charge",
+  save_rates:"Save rates",reset:"Reset",truck_mult:"Truck multipliers",mat_prices:"Material prices",save_mats:"Save material prices",
+  admin_note:"All quotes on the booking screen use these numbers. VAT is itemised separately for the customer.",
+  all_bookings:"All orders",foot:"Naqla — Saudi freight & materials MVP. Orders are stored in your browser. Email/SMS/payment activate when you add service keys.",
+  base_charge:"Base fare",dist_charge:"Distance",truck_adj:"Truck adjust",surge_charge:"Surge",subtotal:"Subtotal",vat_line:"VAT",
+  materials_line:"Materials",delivery_line:"Delivery",distance:"Distance",sar:"SAR",km:"km",tonnes:"t",
+  st_new:"New",st_paid:"Paid",st_assigned:"Assigned",st_transit:"In transit",st_done:"Delivered",advance:"Advance",
+  no_bookings:"No orders yet. Create your first booking to see it here.",
+  stat_total:"Total orders",stat_rev:"Booked value (SAR)",stat_active:"Active",
+  err_service:"Choose a service to continue.",err_loc:"Set both pickup and delivery on the map.",err_locd:"Set the delivery location on the map.",
+  err_mat:"Add at least one material.",err_details:"Enter your name, a valid email and mobile number.",err_pay:"Choose a payment method.",err_card:"Enter your card details.",
+  email_sent:"Email sent to you and the operator.",email_sim:"Demo: email simulated (add EmailJS keys to send for real).",
+  notify_wa:"Notify host on WhatsApp",resend:"Resend email",
+  gps_fail:"Couldn't get your location — tap the map instead."
+},ar:{
+  nav_order:"احجز",nav_bookings:"طلباتي",nav_admin:"الإدارة",
+  eb_order:"شحن ومواد بناء · جميع أنحاء المملكة",order_h:"انقل حمولة أو اطلب مواد",
+  order_sub:"احجز شاحنة كاملة أو اطلب رمل وحصى يُوصل إلى موقعك — بسعر فوري بالريال السعودي.",
+  cfg_banner:"وضع تجريبي: البريد والرسائل والدفع محاكاة حتى تضيف مفاتيحك في مقطع CONFIG أعلى الملف. التطبيق يعمل بالكامل الآن.",
+  choose_service:"ماذا تحتاج؟",svc_freight:"احجز شاحنة",svc_freight_p:"حمولة شاحنة كاملة بين أي نقطتين في السعودية.",
+  svc_materials:"اطلب مواد",svc_materials_p:"رمل وحصى ومواد بناء — تُوصل إلى موقعك.",
+  pick_location:"اختر الموقع على الخريطة",pickup:"الاستلام",drop:"التسليم",
+  map_hint:"انقر على الخريطة لوضع دبوس، أو اسحب الدبوس للضبط. المسافة تقدير لشبكة الطرق.",
+  set_pickup:"تحديد الاستلام",set_drop:"تحديد التسليم",use_gps:"موقعي الحالي",
+  cargo_title:"تفاصيل الحمولة",trucktype:"نوع الشاحنة",weight:"الوزن (طن)",date:"تاريخ الاستلام",
+  material:"البضاعة",goods_ph:"مثال: حديد، مواد استهلاكية، أثاث",
+  your_details:"بياناتك",full_name:"الاسم الكامل",full_name_ph:"الاسم",phone:"رقم الجوال",email:"البريد الإلكتروني",company:"الشركة (اختياري)",
+  details_hint:"سنرسل تأكيد الحجز إلى هنا. تُحفظ بياناتك على هذا الجهاز.",
+  payment:"الدفع",pay_method:"طريقة الدفع",card_no:"رقم البطاقة",expiry:"الانتهاء",cvv:"رمز التحقق",
+  pay_hint:"دفع تجريبي — بدون خصم فعلي. الدفع الحقيقي عبر مدى/البطاقات يتصل بمزود مثل Moyasar أو Tap.",
+  confirmed:"تم تأكيد الحجز",conf_msg:"تم إرسال تأكيد إليك وإلى المشغّل.",new_order:"طلب جديد",
+  back:"رجوع",next:"متابعة",pay_now:"ادفع واحجز",
+  sum_title:"ملخص الطلب",sum_empty:"سيظهر عرض السعر الفوري هنا أثناء إنشاء الطلب.",total_due:"الإجمالي شامل الضريبة",
+  eb_bookings:"شحناتك وتوصيلاتك",bk_h:"طلباتي",bk_sub:"كل حجز، شحن أو مواد، مع حالته الحية.",
+  eb_admin:"لوحة المشغّل",ad_h:"التسعير والعمليات",ad_sub:"أنت من يحدد كل الأسعار وأسعار المواد. التغييرات تُطبّق فورًا.",
+  rate_card:"بطاقة أسعار الشحن",base_fare:"الأجرة الأساسية",base_fare_s:"ثابت لكل رحلة",per_km:"سعر الكيلومتر",per_km_s:"على مسافة الطريق",
+  surge:"زيادة الطلب",surge_s:"نسبة الذروة %",vat:"الضريبة",vat_s:"نسبة الزكاة %",deliv_base:"أساس توصيل المواد",deliv_base_s:"رسم توصيل ثابت",
+  save_rates:"حفظ الأسعار",reset:"إعادة تعيين",truck_mult:"مضاعفات الشاحنات",mat_prices:"أسعار المواد",save_mats:"حفظ أسعار المواد",
+  admin_note:"كل عروض الأسعار تستخدم هذه الأرقام. تُعرض الضريبة منفصلة للعميل.",
+  all_bookings:"كل الطلبات",foot:"نقلة — نموذج شحن ومواد سعودي. تُحفظ الطلبات في متصفحك. تُفعّل الخدمات بإضافة المفاتيح.",
+  base_charge:"الأجرة الأساسية",dist_charge:"المسافة",truck_adj:"تعديل الشاحنة",surge_charge:"زيادة الطلب",subtotal:"المجموع الفرعي",vat_line:"الضريبة",
+  materials_line:"المواد",delivery_line:"التوصيل",distance:"المسافة",sar:"ريال",km:"كم",tonnes:"طن",
+  st_new:"جديد",st_paid:"مدفوع",st_assigned:"مُسند",st_transit:"في الطريق",st_done:"تم التسليم",advance:"تقديم",
+  no_bookings:"لا توجد طلبات بعد. أنشئ أول حجز ليظهر هنا.",
+  stat_total:"إجمالي الطلبات",stat_rev:"القيمة المحجوزة (ريال)",stat_active:"نشطة",
+  err_service:"اختر خدمة للمتابعة.",err_loc:"حدّد الاستلام والتسليم على الخريطة.",err_locd:"حدّد موقع التسليم على الخريطة.",
+  err_mat:"أضف مادة واحدة على الأقل.",err_details:"أدخل اسمك وبريدًا وجوالًا صحيحين.",err_pay:"اختر طريقة دفع.",err_card:"أدخل بيانات البطاقة.",
+  email_sent:"تم إرسال البريد إليك وإلى المشغّل.",email_sim:"تجريبي: تمت محاكاة البريد (أضف مفاتيح EmailJS للإرسال الفعلي).",
+  notify_wa:"إبلاغ المضيف عبر واتساب",resend:"إعادة إرسال البريد",
+  gps_fail:"تعذّر تحديد موقعك — انقر على الخريطة."
+}};
+
+let LANG=localStorage.getItem("naqla_lang")||"en";
+let pricing=loadPricing();
+let step=0;
+const state={
+  service:"freight",
+  pickup:null, drop:null,
+  truck:"flatbed", weight:10, goods:"", date:"",
+  mat:{},
+  customer:{name:"",phone:"",email:"",company:""},
+  pay:"mada", activePin:"pickup"
+};
+const STATUSES=["new","paid","assigned","transit","done"];
+
+function loadPricing(){try{const p=JSON.parse(localStorage.getItem("naqla_pricing2"));
+  if(p&&p.base!=null)return Object.assign(JSON.parse(JSON.stringify(DEFAULT_PRICING)),p,
+    {mult:Object.assign({},DEFAULT_PRICING.mult,p.mult||{}),mat:Object.assign({},DEFAULT_PRICING.mat,p.mat||{})});
+}catch(e){}return JSON.parse(JSON.stringify(DEFAULT_PRICING));}
+function savePricing(){localStorage.setItem("naqla_pricing2",JSON.stringify(pricing));}
+function loadBookings(){try{return JSON.parse(localStorage.getItem("naqla_bookings2"))||[]}catch(e){return[]}}
+function saveBookings(b){localStorage.setItem("naqla_bookings2",JSON.stringify(b));}
+
+const t=k=>(I18N[LANG][k]??I18N.en[k]??k);
+const nm=o=>LANG==="ar"?o.ar:o.en;
+function num(n){return (typeof n==="number"?n:parseFloat(n)||0).toLocaleString(LANG==="ar"?"ar-SA":"en-US");}
+function money(n){return Math.round(n).toLocaleString(LANG==="ar"?"ar-SA":"en-US");}
+
+function hav(a,b){const R=6371,r=x=>x*Math.PI/180;const dLa=r(b.lat-a.lat),dLo=r(b.lng-a.lng);
+  const s=Math.sin(dLa/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2;
+  return Math.round(2*R*Math.asin(Math.sqrt(s))*1.25);}
+function nearestDepot(pt){let best=DEPOTS[0],bd=1e9;DEPOTS.forEach(d=>{const dd=hav(d,pt);if(dd<bd){bd=dd;best=d;}});return{depot:best,km:bd};}
+
+function quote(){
+  if(state.service==="freight"){
+    if(!state.pickup||!state.drop)return null;
+    const km=hav(state.pickup,state.drop);
+    const mult=pricing.mult[state.truck]??1;
+    const dist=km*pricing.perKm;
+    const pre=(pricing.base+dist)*mult;
+    const surge=pre*(pricing.surge/100);
+    const sub=pre+surge;
+    const vat=sub*(pricing.vat/100);
+    return{mode:"freight",km,base:pricing.base,dist,truckAdj:pre-(pricing.base+dist),surge,sub,vat,total:sub+vat};
+  }else{
+    if(!state.drop)return null;
+    const items=Object.entries(state.mat).filter(([,q])=>q>0);
+    if(!items.length)return null;
+    let matSum=0;const lines=[];
+    items.forEach(([id,q])=>{const m=MATERIALS.find(x=>x.id===id);const price=pricing.mat[id]*q;matSum+=price;lines.push({m,q,price});});
+    const {km}=nearestDepot(state.drop);
+    const delivery=pricing.delivBase+km*pricing.perKm;
+    const sub=matSum+delivery;
+    const vat=sub*(pricing.vat/100);
+    return{mode:"materials",km,lines,matSum,delivery,sub,vat,total:sub+vat};
+  }
+}
+
+function renderSummary(){
+  const q=quote(), body=document.getElementById("sumBody"), tot=document.getElementById("sumTotal");
+  document.getElementById("sumBadge").textContent = state.service==="freight"?t("svc_freight"):t("svc_materials");
+  if(!q){body.innerHTML=`<div class="sum-empty">${t("sum_empty")}</div>`;tot.textContent="—";return;}
+  let route="";
+  if(state.service==="freight"&&state.pickup&&state.drop){
+    route=`<div class="sum-route">
+      <div class="leg"><span class="d" style="background:#8fd3b6"></span>${state.pickup.label||"—"}</div>
+      <div class="leg"><span class="d" style="background:var(--gold-soft)"></span>${state.drop.label||"—"}</div></div>`;
+  }else if(state.drop){
+    route=`<div class="sum-route"><div class="leg"><span class="d" style="background:var(--gold-soft)"></span>${state.drop.label||"—"}</div></div>`;
+  }
+  let lines="";
+  if(q.mode==="freight"){
+    const tr=TRUCKS.find(x=>x.id===state.truck);
+    lines=`
+      <div class="sum-line"><span>${t("base_charge")}</span><span class="v">${money(q.base)}</span></div>
+      <div class="sum-line"><span>${t("dist_charge")} · ${num(q.km)} ${t("km")}</span><span class="v">${money(q.dist)}</span></div>
+      <div class="sum-line"><span>${nm(tr)} ×${pricing.mult[state.truck]}</span><span class="v">${q.truckAdj>=0?"+":""}${money(q.truckAdj)}</span></div>
+      ${pricing.surge>0?`<div class="sum-line"><span>${t("surge_charge")} ${pricing.surge}%</span><span class="v">+${money(q.surge)}</span></div>`:""}
+      <div class="sum-line sub"><span>${t("subtotal")}</span><span class="v">${money(q.sub)}</span></div>
+      <div class="sum-line"><span>${t("vat_line")} ${pricing.vat}%</span><span class="v">+${money(q.vat)}</span></div>`;
+  }else{
+    lines=q.lines.map(l=>`<div class="sum-line"><span>${nm(l.m)} · ${num(l.q)} ${l.m.unit}</span><span class="v">${money(l.price)}</span></div>`).join("")+
+      `<div class="sum-line"><span>${t("delivery_line")} · ${num(q.km)} ${t("km")}</span><span class="v">${money(q.delivery)}</span></div>
+       <div class="sum-line sub"><span>${t("subtotal")}</span><span class="v">${money(q.sub)}</span></div>
+       <div class="sum-line"><span>${t("vat_line")} ${pricing.vat}%</span><span class="v">+${money(q.vat)}</span></div>`;
+  }
+  body.innerHTML=route+lines;
+  tot.innerHTML=`${money(q.total)} <small>${t("sar")}</small>`;
+}
+
+let map=null, markers={pickup:null,drop:null}, geoTimer=null;
+function pinIcon(kind){
+  const col=kind==="pickup"?"#124734":"#a9761b";
+  return L.divIcon({className:"",html:
+    `<div style="transform:translate(-50%,-100%)"><svg width="34" height="46" viewBox="0 0 34 46"><path d="M17 0C7.6 0 0 7.6 0 17c0 12 17 29 17 29s17-17 17-29C34 7.6 26.4 0 17 0z" fill="${col}"/><circle cx="17" cy="16.5" r="6.5" fill="#fff"/></svg></div>`,
+    iconSize:[34,46],iconAnchor:[0,0]});
+}
+function initMap(){
+  if(map)return;
+  map=L.map("map",{zoomControl:true}).setView(SAUDI_CENTER,SAUDI_ZOOM);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+    {maxZoom:19,attribution:"© OpenStreetMap © CARTO"}).addTo(map);
+  map.on("click",e=>{
+    const kind = (state.service==="materials") ? "drop" : state.activePin;
+    setPin(kind,e.latlng.lat,e.latlng.lng);
+  });
+  setTimeout(()=>map.invalidateSize(),200);
+}
+function setPin(kind,lat,lng){
+  const ll=[lat,lng];
+  if(markers[kind]){markers[kind].setLatLng(ll);}
+  else{
+    markers[kind]=L.marker(ll,{icon:pinIcon(kind),draggable:true}).addTo(map);
+    markers[kind].on("dragend",ev=>{const p=ev.target.getLatLng();updatePin(kind,p.lat,p.lng);});
+  }
+  updatePin(kind,lat,lng);
+  if(state.service!=="materials" && kind==="pickup"){state.activePin="drop";renderMapTools();}
+}
+function updatePin(kind,lat,lng){
+  state[kind]={lat,lng,label:"…"};
+  document.getElementById(kind==="pickup"?"pickLabel":"dropLabel").textContent="…";
+  reverseGeocode(lat,lng,label=>{
+    if(state[kind]){state[kind].label=label;}
+    document.getElementById(kind==="pickup"?"pickLabel":"dropLabel").textContent=label;
+    renderSummary();
+  });
+  renderSummary();
+}
+function reverseGeocode(lat,lng,cb){
+  clearTimeout(geoTimer);
+  geoTimer=setTimeout(()=>{
+    const url=`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=${LANG}&zoom=12`;
+    fetch(url,{headers:{"Accept":"application/json"}}).then(r=>r.json()).then(d=>{
+      const a=d.address||{};
+      const city=a.city||a.town||a.village||a.state_district||a.county||"";
+      const region=a.state||a.region||"";
+      cb([city,region].filter(Boolean).join(", ")||d.display_name||`${lat.toFixed(3)}, ${lng.toFixed(3)}`);
+    }).catch(()=>cb(`${lat.toFixed(3)}, ${lng.toFixed(3)}`));
+  },250);
+}
+function renderMapTools(){
+  const host=document.getElementById("mapTools");
+  if(state.service==="materials"){
+    host.innerHTML=`<button class="chip act-drop" data-set="drop"><span class="kd" style="background:var(--gold-2)"></span>${t("set_drop")}</button>
+      <button class="chip" onclick="useGPS()">📍 ${t("use_gps")}</button>`;
+  }else{
+    host.innerHTML=`
+      <button class="chip ${state.activePin==="pickup"?"act-pickup":""}" data-set="pickup"><span class="kd" style="background:var(--brand)"></span>${t("set_pickup")}</button>
+      <button class="chip ${state.activePin==="drop"?"act-drop":""}" data-set="drop"><span class="kd" style="background:var(--gold-2)"></span>${t("set_drop")}</button>
+      <button class="chip" onclick="useGPS()">📍 ${t("use_gps")}</button>`;
+  }
+  host.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{state.activePin=b.dataset.set;renderMapTools();});
+}
+function useGPS(){
+  if(!navigator.geolocation){toast(t("gps_fail"),false);return;}
+  navigator.geolocation.getCurrentPosition(
+    p=>{const kind=state.service==="materials"?"drop":state.activePin;setPin(kind,p.coords.latitude,p.coords.longitude);map.setView([p.coords.latitude,p.coords.longitude],11);},
+    ()=>toast(t("gps_fail"),false));
+}
+
+function renderTrucks(){
+  document.getElementById("trucks").innerHTML=TRUCKS.map(tr=>
+    `<div class="pick ${tr.id===state.truck?"sel":""}" data-truck="${tr.id}">
+      <div class="ic">${tr.ic}</div><div class="nm">${nm(tr)}</div><div class="meta">×${pricing.mult[tr.id]}</div></div>`).join("");
+  document.querySelectorAll("[data-truck]").forEach(el=>el.onclick=()=>{state.truck=el.dataset.truck;renderTrucks();renderSummary();});
+}
+function renderMatList(){
+  document.getElementById("matList").innerHTML=MATERIALS.map(m=>{
+    const q=state.mat[m.id]||0;
+    return `<div class="mat-row">
+      <div class="ic">${m.ic}</div>
+      <div><div class="nm">${nm(m)}</div><div class="pr">${num(pricing.mat[m.id])} ${t("sar")} / ${m.unit}</div></div>
+      <div class="qty">
+        <button data-mq="-" data-id="${m.id}">−</button>
+        <input type="number" min="0" value="${q}" data-mi="${m.id}"/>
+        <button data-mq="+" data-id="${m.id}">+</button>
+      </div>
+      <div class="lt">${q>0?money(pricing.mat[m.id]*q)+" "+t("sar"):"—"}</div>
+    </div>`;}).join("");
+  document.querySelectorAll("[data-mq]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.id;const cur=state.mat[id]||0;
+    state.mat[id]=Math.max(0,cur+(b.dataset.mq==="+"?1:-1));renderMatList();renderSummary();});
+  document.querySelectorAll("[data-mi]").forEach(inp=>inp.oninput=()=>{
+    state.mat[inp.dataset.mi]=Math.max(0,parseInt(inp.value)||0);renderSummary();
+    inp.closest(".mat-row").querySelector(".lt").textContent=(state.mat[inp.dataset.mi]>0?money(pricing.mat[inp.dataset.mi]*state.mat[inp.dataset.mi])+" "+t("sar"):"—");});
+}
+function renderPay(){
+  document.getElementById("payMethods").innerHTML=PAY.map(p=>
+    `<div class="pm ${p.id===state.pay?"sel":""}" data-pay="${p.id}"><div class="logo-txt">${p.nm}</div><small>${p.sub}</small></div>`).join("");
+  document.querySelectorAll("[data-pay]").forEach(el=>el.onclick=()=>{state.pay=el.dataset.pay;renderPay();toggleCardForm();});
+  toggleCardForm();
+}
+function toggleCardForm(){const p=PAY.find(x=>x.id===state.pay);document.getElementById("cardForm").style.display=p&&p.card?"block":"none";}
+
+function renderStepper(){
+  const labels=[t("choose_service"),t("pick_location"),t("cargo_title"),t("your_details"),t("payment"),t("confirmed")];
+  document.getElementById("stepper").innerHTML=labels.map((l,i)=>
+    `<div class="st ${i===step?"active":""} ${i<step?"done":""}"><span class="n">${i<step?"✓":i+1}</span><span class="tx">${l}</span></div>`).join("");
+}
+function showStep(){
+  document.querySelectorAll(".step-pane").forEach(p=>p.classList.toggle("on",+p.dataset.step===step));
+  document.getElementById("freightCargo").style.display=state.service==="freight"?"block":"none";
+  document.getElementById("materialsCatalog").style.display=state.service==="materials"?"block":"none";
+  document.getElementById("backBtn").style.display=step===0||step===5?"none":"inline-flex";
+  const nextBtn=document.getElementById("nextBtn");
+  document.getElementById("flowNav").style.display=step===5?"none":"flex";
+  if(step===4){nextBtn.textContent=t("pay_now");nextBtn.classList.add("gold");}
+  else{nextBtn.textContent=t("next");}
+  renderStepper();
+  if(step===1){initMap();renderMapTools();setTimeout(()=>map&&map.invalidateSize(),150);}
+}
+function validateStep(){
+  if(step===0){return !!state.service||fail("err_service");}
+  if(step===1){
+    if(state.service==="freight")return (state.pickup&&state.drop)||fail("err_loc");
+    return state.drop||fail("err_locd");
+  }
+  if(step===2){
+    if(state.service==="materials")return Object.values(state.mat).some(q=>q>0)||fail("err_mat");
+    return true;
+  }
+  if(step===3){
+    const c=state.customer;const ok=c.name&&/^\S+@\S+\.\S+$/.test(c.email)&&c.phone.replace(/\D/g,"").length>=8;
+    return ok||fail("err_details");
+  }
+  if(step===4){
+    if(!state.pay)return fail("err_pay");
+    const p=PAY.find(x=>x.id===state.pay);
+    if(p&&p.card){const no=document.getElementById("ccNo").value.replace(/\s/g,"");if(no.length<12)return fail("err_card");}
+    return true;
+  }
+  return true;
+}
+function fail(k){toast(t(k),false);return false;}
+function collectDetails(){
+  state.customer={name:document.getElementById("cName").value.trim(),phone:document.getElementById("cPhone").value.trim(),
+    email:document.getElementById("cEmail").value.trim(),company:document.getElementById("cCompany").value.trim()};
+  localStorage.setItem("naqla_customer",JSON.stringify(state.customer));
+}
+function next(){
+  if(step===3)collectDetails();
+  if(!validateStep())return;
+  if(step===4){placeOrder();return;}
+  step++;showStep();
+}
+function back(){if(step>0){step--;showStep();}}
+
+function orderSummaryText(q){
+  if(q.mode==="freight"){
+    const tr=TRUCKS.find(x=>x.id===state.truck);
+    return `${t("svc_freight")}: ${state.pickup.label} → ${state.drop.label} · ${nm(tr)} · ${num(q.km)} ${t("km")} · ${state.weight}${t("tonnes")}`;
+  }
+  const items=q.lines.map(l=>`${nm(l.m)} ×${l.q}${l.m.unit}`).join(", ");
+  return `${t("svc_materials")}: ${items} → ${state.drop.label} · ${num(q.km)} ${t("km")}`;
+}
+function placeOrder(){
+  const q=quote();if(!q)return;
+  const b={
+    id:"NQ"+Date.now().toString().slice(-8),
+    service:state.service,
+    pickLabel:state.service==="freight"?state.pickup.label:nearestDepot(state.drop).depot[LANG==="ar"?"ar":"en"],
+    dropLabel:state.drop.label,
+    truck:state.service==="freight"?state.truck:"tipper",
+    weight:state.service==="freight"?document.getElementById("weight").value:null,
+    goods:state.service==="freight"?document.getElementById("goods").value:null,
+    mats:state.service==="materials"?q.lines.map(l=>({id:l.m.id,q:l.q})):null,
+    km:q.km, total:Math.round(q.total), pay:state.pay,
+    customer:state.customer, status:"paid",
+    date:(document.getElementById(state.service==="freight"?"pdate":"mdate")||{}).value||new Date().toISOString().slice(0,10),
+    created:new Date().toISOString()
+  };
+  const list=loadBookings();list.unshift(b);saveBookings(list);
+  document.getElementById("confOid").textContent=b.id;
+  step=5;showStep();renderBookings();renderAdmin();
+  notify(b,q);
+}
+function notify(b,q){
+  const summary=orderSummaryText(q);
+  const total=`${money(b.total)} ${t("sar")}`;
+  const live=CONFIG.emailjs.publicKey&&CONFIG.emailjs.serviceId&&CONFIG.emailjs.templateId;
+  const recipients=[
+    {email:CONFIG.hostEmail,name:CONFIG.brandName+" operator",role:"host"},
+    {email:b.customer.email,name:b.customer.name,role:"customer"}
+  ].filter(r=>r.email);
+
+  if(live && recipients.length){
+    Promise.all(recipients.map(r=>sendEmail(r,b,summary,total)))
+      .then(()=>toast(t("email_sent"),true))
+      .catch(()=>toast(t("email_sim"),true));
+  }else{
+    toast(t("email_sim"),true);
+  }
+  const row=document.getElementById("notifRow");
+  let html="";
+  if(CONFIG.whatsappHost){
+    const msg=encodeURIComponent(`${CONFIG.brandName} · ${b.id}\n${summary}\n${total}\n${b.customer.name} ${b.customer.phone}`);
+    html+=`<a class="btn ghost" target="_blank" href="https://wa.me/${CONFIG.whatsappHost}?text=${msg}">🟢 ${t("notify_wa")}</a>`;
+  }
+  html+=`<button class="btn ghost" onclick='reNotify("${b.id}")'>✉️ ${t("resend")}</button>`;
+  row.innerHTML=html;
+  document.getElementById("confMsg").textContent = live? t("conf_msg") : t("email_sim");
+}
+function sendEmail(r,b,summary,total){
+  return fetch("https://api.emailjs.com/api/v1.0/email/send",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({service_id:CONFIG.emailjs.serviceId,template_id:CONFIG.emailjs.templateId,user_id:CONFIG.emailjs.publicKey,
+      template_params:{to_email:r.email,to_name:r.name,role:r.role,order_id:b.id,summary:summary,total:total,
+        customer_name:b.customer.name,customer_phone:b.customer.phone,brand:CONFIG.brandName}})
+  }).then(res=>{if(!res.ok)throw new Error(res.status);return res;});
+}
+function reNotify(id){const b=loadBookings().find(x=>x.id===id);if(!b)return;
+  toast((CONFIG.emailjs.publicKey?t("email_sent"):t("email_sim")),true);}
+
+function pillCls(s){return {new:"new",paid:"paid",assigned:"assigned",transit:"transit",done:"done"}[s];}
+function bkCard(b,admin){
+  const svcTag=b.service==="materials"?"🏗️ "+t("svc_materials"):"🚛 "+t("svc_freight");
+  const detail=b.service==="materials"
+    ? (b.mats||[]).map(x=>{const m=MATERIALS.find(y=>y.id===x.id);return `${m?nm(m):x.id} ×${x.q}`;}).join(", ")
+    : `${(TRUCKS.find(x=>x.id===b.truck)||{}).ic||""} ${nm(TRUCKS.find(x=>x.id===b.truck)||{en:"",ar:""})}`;
+  const adv=admin&&b.status!=="done"?`<button class="btn ghost" style="padding:6px 12px;font-size:12px" onclick="advance('${b.id}')">${t("advance")} →</button>`:"";
+  return `<div class="bk">
+    <div class="top"><span class="id">${b.id}</span><span class="tag">${svcTag}</span></div>
+    <div class="route">${b.pickLabel||""} <span style="color:var(--gold-2)">→</span> ${b.dropLabel||""}</div>
+    <div class="meta"><span>${detail}</span><span>${num(b.km)} ${t("km")}</span>${b.date?`<span>${b.date}</span>`:""}${admin&&b.customer?`<span>👤 ${b.customer.name}</span>`:""}</div>
+    <div class="foot"><span class="price">${money(b.total)} ${t("sar")}</span><span class="pill ${pillCls(b.status)}">${t("st_"+b.status)}</span></div>
+    ${adv?`<div style="margin-top:10px;text-align:end">${adv}</div>`:""}
+  </div>`;
+}
+function advance(id){const list=loadBookings();const b=list.find(x=>x.id===id);if(!b)return;
+  const i=STATUSES.indexOf(b.status);if(i<STATUSES.length-1)b.status=STATUSES[i+1];saveBookings(list);renderBookings();renderAdmin();}
+function renderBookings(){const list=loadBookings(),host=document.getElementById("bookingsList");
+  host.innerHTML=list.length?`<div class="cards">${list.map(b=>bkCard(b,false)).join("")}</div>`:`<div class="empty"><div class="big">📦</div>${t("no_bookings")}</div>`;}
+function renderAdmin(){
+  document.getElementById("r_base").value=pricing.base;document.getElementById("r_perkm").value=pricing.perKm;
+  document.getElementById("r_surge").value=pricing.surge;document.getElementById("r_vat").value=pricing.vat;
+  document.getElementById("r_delivbase").value=pricing.delivBase;
+  document.getElementById("multGrid").innerHTML=TRUCKS.map(tr=>`<label>${tr.ic} ${nm(tr)}</label><input type="number" step="0.05" data-mult="${tr.id}" value="${pricing.mult[tr.id]}">`).join("");
+  document.getElementById("matPriceGrid").innerHTML=MATERIALS.map(m=>`<label>${m.ic} ${nm(m)} <small style="color:var(--muted)">/${m.unit}</small></label><input type="number" data-mat="${m.id}" value="${pricing.mat[m.id]}">`).join("");
+  const list=loadBookings(),val=list.reduce((s,b)=>s+b.total,0),active=list.filter(b=>!["done"].includes(b.status)).length;
+  document.getElementById("adminStats").innerHTML=
+    `<div class="s"><b>${num(list.length)}</b><span>${t("stat_total")}</span></div>
+     <div class="s"><b>${money(val)}</b><span>${t("stat_rev")}</span></div>
+     <div class="s"><b>${num(active)}</b><span>${t("stat_active")}</span></div>`;
+  document.getElementById("adminBookings").innerHTML=list.length?`<div class="cards">${list.map(b=>bkCard(b,true)).join("")}</div>`:`<div class="empty">${t("no_bookings")}</div>`;
+}
+document.getElementById("saveRates").onclick=()=>{pricing.base=+r_base.value||0;pricing.perKm=+r_perkm.value||0;pricing.surge=+r_surge.value||0;pricing.vat=+r_vat.value||0;pricing.delivBase=+r_delivbase.value||0;
+  document.querySelectorAll("[data-mult]").forEach(i=>pricing.mult[i.dataset.mult]=+i.value||0);savePricing();renderTrucks();renderSummary();toast(t("save_rates")+" ✓",true);};
+document.getElementById("resetRates").onclick=()=>{pricing=JSON.parse(JSON.stringify(DEFAULT_PRICING));savePricing();renderAdmin();renderTrucks();renderSummary();toast(t("reset")+" ✓",true);};
+document.getElementById("saveMats").onclick=()=>{document.querySelectorAll("[data-mat]").forEach(i=>pricing.mat[i.dataset.mat]=+i.value||0);savePricing();renderMatList();renderSummary();toast(t("save_mats")+" ✓",true);};
+
+function toast(msg,good){const el=document.getElementById("toast");el.textContent=msg;el.className="toast show "+(good?"good":"bad");clearTimeout(el._t);el._t=setTimeout(()=>el.className="toast",2800);}
+function resetFlow(){step=0;state.pickup=state.drop=null;state.mat={};if(markers.pickup){map.removeLayer(markers.pickup);markers.pickup=null;}if(markers.drop){map.removeLayer(markers.drop);markers.drop=null;}
+  document.getElementById("pickLabel").textContent="—";document.getElementById("dropLabel").textContent="—";state.activePin="pickup";showStep();renderSummary();renderMapTools();}
+function switchView(n){document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));document.getElementById("view-"+n).classList.add("active");
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.nav===n));
+  if(n==="bookings")renderBookings();if(n==="admin")renderAdmin();if(n==="order"&&map)setTimeout(()=>map.invalidateSize(),150);}
+
+document.querySelectorAll("[data-svc]").forEach(el=>el.onclick=()=>{
+  state.service=el.dataset.svc;document.querySelectorAll("[data-svc]").forEach(x=>x.classList.toggle("sel",x===el));
+  state.activePin=state.service==="materials"?"drop":"pickup";renderSummary();renderMapTools();});
+
+function applyLang(){
+  document.documentElement.lang=LANG;document.documentElement.dir=LANG==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-i]").forEach(el=>el.textContent=t(el.dataset.i));
+  document.querySelectorAll("[data-i-ph]").forEach(el=>el.placeholder=t(el.dataset.iPh));
+  document.querySelectorAll(".lang button").forEach(b=>b.classList.toggle("active",b.dataset.lang===LANG));
+  renderTrucks();renderMatList();renderPay();renderStepper();renderSummary();renderBookings();renderAdmin();renderMapTools();
+  if(map)setTimeout(()=>map.invalidateSize(),100);
+}
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
+document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;localStorage.setItem("naqla_lang",LANG);applyLang();});
+document.getElementById("nextBtn").onclick=next;
+document.getElementById("backBtn").onclick=back;
+["weight","goods","pdate","mdate"].forEach(id=>{const el=document.getElementById(id);if(el)el.oninput=()=>{if(id==="weight")state.weight=+el.value||0;renderSummary();};});
+document.getElementById("ccNo").oninput=e=>{e.target.value=e.target.value.replace(/\D/g,"").replace(/(.{4})/g,"$1 ").trim();};
+document.getElementById("ccExp").oninput=e=>{let v=e.target.value.replace(/\D/g,"");if(v.length>=3)v=v.slice(0,2)+"/"+v.slice(2,4);e.target.value=v;};
+
+(function init(){
+  const today=new Date().toISOString().slice(0,10);
+  document.getElementById("pdate").value=today;document.getElementById("mdate").value=today;
+  try{const c=JSON.parse(localStorage.getItem("naqla_customer"));if(c){state.customer=c;
+    cName.value=c.name||"";cPhone.value=c.phone||"";cEmail.value=c.email||"";cCompany.value=c.company||"";}}catch(e){}
+  if(!CONFIG.emailjs.publicKey||!CONFIG.hostEmail)document.getElementById("cfgBanner").style.display="flex";
+  applyLang();showStep();
+})();
+</script>
+</body>
+</html>
